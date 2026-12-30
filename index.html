@@ -53,4 +53,1930 @@ textarea {
     padding: 11px;
     margin: 6px 0;
     border: 1px solid #b7ceca;
-    border-radius
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+label {
+    display: block;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+button {
+    background: #08796d;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 14px;
+    margin: 4px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+button:hover {
+    background: #075b53;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid #e5a500;
+}
+
+.secondary {
+    background: #dcece8;
+    color: #14564d;
+}
+
+.danger {
+    background: #c33e47;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(200px, 1fr)
+    );
+    gap: 12px;
+}
+
+.product {
+    background: #f8fbfa;
+    border: 1px solid #d2e2de;
+    border-radius: 10px;
+    padding: 14px;
+    margin: 10px 0;
+}
+
+.product h3 {
+    margin-top: 0;
+}
+
+.warning {
+    color: #a96700;
+    font-weight: bold;
+}
+
+.expired {
+    color: #b32d37;
+    font-weight: bold;
+}
+
+.muted {
+    color: #607774;
+    font-size: 14px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(140px, 1fr)
+    );
+    gap: 10px;
+}
+
+.stat {
+    background: #e4f3ef;
+    padding: 15px;
+    text-align: center;
+    border-radius: 10px;
+}
+
+.stat strong {
+    font-size: 27px;
+    color: #08796d;
+}
+
+video {
+    width: 100%;
+    max-width: 450px;
+    border-radius: 10px;
+}
+
+details {
+    margin-top: 12px;
+}
+
+summary {
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.receipt-item {
+    border: 1px solid #d2e2de;
+    border-radius: 10px;
+    padding: 12px;
+    margin: 10px 0;
+}
+
+@media (max-width: 600px) {
+    main {
+        padding: 10px;
+    }
+
+    .card {
+        padding: 14px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🥫 Moje Zapasy</h1>
+    <p>Domowy magazyn produktów</p>
+</header>
+
+<main>
+
+<!-- FIREBASE -->
+
+<section class="card">
+
+    <h2>☁️ Połączenie Firebase</h2>
+
+    <label>Adres bazy Firebase</label>
+
+    <input
+        id="firebaseURL"
+        value="https://mag-copilot-default-rtdb.europe-west1.firebasedatabase.app/"
+    >
+
+    <button onclick="connectFirebase()">
+        Połącz z bazą
+    </button>
+
+    <button onclick="loadProducts()">
+        Odśwież produkty
+    </button>
+
+    <button
+        class="secondary"
+        onclick="localMode()"
+    >
+        Tryb lokalny
+    </button>
+
+    <p id="connectionStatus">
+        Nie połączono
+    </p>
+
+    <details>
+        <summary>⚙️ Ustawienia zaawansowane</summary>
+
+        <p>
+            Możesz zmienić adres Firebase,
+            jeśli w przyszłości przeniesiesz bazę.
+        </p>
+
+        <label>
+            Opcjonalny Firebase ID token
+        </label>
+
+        <input
+            id="firebaseToken"
+            type="password"
+            placeholder="Pozostaw puste bez logowania"
+        >
+
+        <label>
+            <input
+                id="saveCatalog"
+                type="checkbox"
+                checked
+                style="width:auto"
+            >
+            Zapamiętuj rozpoznane kody w Firebase
+        </label>
+
+        <p class="muted">
+            Sam adres bazy nie zapewnia dostępu.
+            Obowiązują reguły bezpieczeństwa Firebase.
+            Nigdy nie wpisuj tutaj klucza administratora.
+        </p>
+    </details>
+
+</section>
+
+
+<!-- DODAWANIE PRODUKTÓW -->
+
+<section class="card">
+
+    <h2>➕ Dodaj produkt</h2>
+
+    <div class="grid">
+
+        <div>
+            <label>Nazwa produktu</label>
+            <input id="name" placeholder="Np. Mleko">
+        </div>
+
+        <div>
+            <label>Kategoria</label>
+            <input
+                id="category"
+                placeholder="Np. Nabiał"
+            >
+        </div>
+
+        <div>
+            <label>Ilość</label>
+            <input
+                id="quantity"
+                type="number"
+                min="0"
+                step="any"
+                value="1"
+            >
+        </div>
+
+        <div>
+            <label>Jednostka</label>
+
+            <select id="unit">
+                <option>szt.</option>
+                <option>kg</option>
+                <option>g</option>
+                <option>l</option>
+                <option>ml</option>
+                <option>opak.</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Data ważności</label>
+            <input id="expiry" type="date">
+        </div>
+
+        <div>
+            <label>Lokalizacja</label>
+
+            <select id="location">
+                <option>Lodówka</option>
+                <option>Zamrażarka</option>
+                <option>Spiżarnia</option>
+                <option>Szafka</option>
+                <option>Inne</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Minimalny stan</label>
+            <input
+                id="minimum"
+                type="number"
+                min="0"
+                step="any"
+                value="0"
+            >
+        </div>
+
+        <div>
+            <label>Kod kreskowy</label>
+            <input
+                id="barcode"
+                inputmode="numeric"
+                placeholder="EAN / UPC"
+            >
+        </div>
+
+    </div>
+
+    <button onclick="lookupBarcode()">
+        🔎 Rozpoznaj kod
+    </button>
+
+    <button onclick="scanBarcode()">
+        📷 Skanuj aparatem
+    </button>
+
+    <button onclick="saveProduct()">
+        💾 Zapisz produkt
+    </button>
+
+    <button
+        class="secondary"
+        onclick="clearForm()"
+    >
+        Wyczyść
+    </button>
+
+    <p id="barcodeStatus"></p>
+
+    <div id="cameraContainer"></div>
+
+</section>
+
+
+<!-- SKANOWANIE PARAGONU -->
+
+<section class="card">
+
+    <h2>🧾 Dodawanie produktów z paragonu</h2>
+
+    <p>
+        Zrób zdjęcie paragonu lub wybierz zdjęcie
+        zapisane w telefonie.
+    </p>
+
+    <input
+        id="receiptImage"
+        type="file"
+        accept="image/*"
+        capture="environment"
+    >
+
+    <button onclick="scanReceipt()">
+        📷 Rozpoznaj paragon
+    </button>
+
+    <p id="receiptStatus"></p>
+
+    <div id="receiptProducts"></div>
+
+    <button
+        id="saveReceiptButton"
+        onclick="saveReceiptProducts()"
+        style="display:none"
+    >
+        💾 Zapisz zaznaczone produkty
+    </button>
+
+    <p class="muted">
+        Rozpoznawanie jest automatyczne,
+        ale nazwy i ilości trzeba sprawdzić.
+        Daty ważności należy uzupełnić ręcznie.
+    </p>
+
+</section>
+
+
+<!-- WYSZUKIWANIE -->
+
+<section class="card">
+
+    <h2>🔍 Wyszukiwanie i sortowanie</h2>
+
+    <div class="grid">
+
+        <input
+            id="search"
+            placeholder="Szukaj produktu..."
+            oninput="renderProducts()"
+        >
+
+        <select
+            id="sort"
+            onchange="renderProducts()"
+        >
+            <option value="expiry">
+                Najbliższa data ważności
+            </option>
+
+            <option value="name">
+                Alfabetycznie A-Z
+            </option>
+
+            <option value="nameDesc">
+                Alfabetycznie Z-A
+            </option>
+
+            <option value="new">
+                Najnowsze
+            </option>
+
+            <option value="old">
+                Najstarsze
+            </option>
+
+            <option value="quantity">
+                Ilość rosnąco
+            </option>
+
+            <option value="quantityDesc">
+                Ilość malejąco
+            </option>
+        </select>
+
+        <select
+            id="filter"
+            onchange="renderProducts()"
+        >
+            <option value="all">
+                Wszystkie
+            </option>
+
+            <option value="expired">
+                Przeterminowane
+            </option>
+
+            <option value="soon">
+                Ważne do 7 dni
+            </option>
+
+            <option value="low">
+                Niski stan
+            </option>
+        </select>
+
+    </div>
+
+</section>
+
+
+<!-- STATYSTYKI -->
+
+<section class="card">
+
+    <h2>📊 Statystyki</h2>
+
+    <div class="stats">
+
+        <div class="stat">
+            <strong id="total">0</strong>
+            <p>Produktów</p>
+        </div>
+
+        <div class="stat">
+            <strong id="soon">0</strong>
+            <p>Bliski termin</p>
+        </div>
+
+        <div class="stat">
+            <strong id="expired">0</strong>
+            <p>Przeterminowane</p>
+        </div>
+
+        <div class="stat">
+            <strong id="low">0</strong>
+            <p>Niski stan</p>
+        </div>
+
+    </div>
+
+    <button onclick="exportCSV()">
+        📥 Eksport CSV
+    </button>
+
+</section>
+
+
+<!-- LISTA PRODUKTÓW -->
+
+<section class="card">
+
+    <h2>📦 Lista produktów</h2>
+
+    <div id="products"></div>
+
+</section>
+
+
+<!-- LISTA ZAKUPÓW -->
+
+<section class="card">
+
+    <h2>🛒 Lista zakupów</h2>
+
+    <input
+        id="shoppingInput"
+        placeholder="Co kupić?"
+    >
+
+    <button onclick="addShopping()">
+        Dodaj
+    </button>
+
+    <button onclick="addLowStock()">
+        Dodaj produkty z niskim stanem
+    </button>
+
+    <div id="shoppingList"></div>
+
+</section>
+
+
+<!-- HISTORIA -->
+
+<section class="card">
+
+    <details>
+        <summary>📜 Historia operacji</summary>
+        <div id="history"></div>
+    </details>
+
+</section>
+
+</main>
+
+
+<!-- BIBLIOTEKA OCR -->
+
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+
+<script>
+
+// ===================================
+// KONFIGURACJA
+// ===================================
+
+const DEFAULT_FIREBASE =
+    "https://mag-copilot-default-rtdb.europe-west1.firebasedatabase.app";
+
+let firebaseURL = "";
+let firebaseToken = "";
+
+let products = [];
+let shopping = [];
+let historyLog = [];
+
+let editingID = null;
+let receiptCandidates = [];
+
+const LOCAL_KEY = "moje-zapasy-v5";
+
+function el(id) {
+    return document.getElementById(id);
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c])
+    );
+}
+
+function newID() {
+    if (crypto.randomUUID) {
+        return crypto.randomUUID();
+    }
+
+    return String(Date.now()) +
+        Math.random().toString(36).slice(2);
+}
+
+
+// ===================================
+// LOKALNA PAMIĘĆ
+// ===================================
+
+function saveLocal() {
+    localStorage.setItem(
+        LOCAL_KEY,
+        JSON.stringify({
+            products,
+            shopping,
+            historyLog,
+            databaseURL: el("firebaseURL").value
+        })
+    );
+}
+
+function loadLocal() {
+    try {
+        const data = JSON.parse(
+            localStorage.getItem(LOCAL_KEY) || "{}"
+        );
+
+        products = Array.isArray(data.products)
+            ? data.products
+            : [];
+
+        shopping = Array.isArray(data.shopping)
+            ? data.shopping
+            : [];
+
+        historyLog = Array.isArray(data.historyLog)
+            ? data.historyLog
+            : [];
+
+        el("firebaseURL").value =
+            data.databaseURL || DEFAULT_FIREBASE;
+
+    } catch (error) {
+        products = [];
+        shopping = [];
+        historyLog = [];
+    }
+}
+
+function logAction(message) {
+    historyLog.unshift({
+        date: new Date().toLocaleString("pl-PL"),
+        message
+    });
+
+    historyLog = historyLog.slice(0, 100);
+
+    saveLocal();
+}
+
+
+// ===================================
+// FIREBASE
+// ===================================
+
+function validateFirebaseURL(value) {
+    try {
+        const url = new URL(value);
+
+        if (url.protocol !== "https:") {
+            return null;
+        }
+
+        const allowed =
+            url.hostname.endsWith(".firebaseio.com") ||
+            url.hostname.endsWith(".firebasedatabase.app");
+
+        if (!allowed) {
+            return null;
+        }
+
+        if (
+            url.pathname !== "/" ||
+            url.search ||
+            url.hash
+        ) {
+            return null;
+        }
+
+        return url.origin;
+
+    } catch {
+        return null;
+    }
+}
+
+async function firebaseRequest(
+    method,
+    path,
+    data
+) {
+    if (!firebaseURL) {
+        throw new Error("Tryb lokalny");
+    }
+
+    let url =
+        firebaseURL + "/" + path + ".json";
+
+    if (firebaseToken) {
+        url += "?auth=" +
+            encodeURIComponent(firebaseToken);
+    }
+
+    const options = {
+        method,
+        headers: {
+            "Accept": "application/json"
+        }
+    };
+
+    if (data !== undefined) {
+        options.headers["Content-Type"] =
+            "application/json";
+
+        options.body = JSON.stringify(data);
+    }
+
+    const response = await fetch(url, options);
+
+    if (!response.ok) {
+        throw new Error(
+            "Firebase HTTP " + response.status
+        );
+    }
+
+    return response.json();
+}
+
+async function connectFirebase() {
+    const url = validateFirebaseURL(
+        el("firebaseURL").value.trim()
+    );
+
+    if (!url) {
+        alert("Niepoprawny adres Firebase.");
+        return;
+    }
+
+    const previousURL = firebaseURL;
+    const previousToken = firebaseToken;
+
+    firebaseURL = url;
+    firebaseToken = el("firebaseToken").value.trim();
+
+    try {
+        await loadProducts();
+
+        el("connectionStatus").textContent =
+            "✅ Połączono: " + firebaseURL;
+
+    } catch (error) {
+        firebaseURL = previousURL;
+        firebaseToken = previousToken;
+
+        el("connectionStatus").textContent =
+            "❌ Błąd: " + error.message;
+    }
+}
+
+function localMode() {
+    firebaseURL = "";
+    firebaseToken = "";
+
+    el("connectionStatus").textContent =
+        "Tryb lokalny";
+
+    renderProducts();
+}
+
+async function loadProducts() {
+    if (!firebaseURL) {
+        renderProducts();
+        return;
+    }
+
+    const data = await firebaseRequest(
+        "GET",
+        "zapasy"
+    );
+
+    products = data && typeof data === "object"
+        ? Object.entries(data)
+            .filter(([, value]) =>
+                value && typeof value === "object"
+            )
+            .map(([id, value]) => ({
+                ...value,
+                id
+            }))
+        : [];
+
+    saveLocal();
+    renderProducts();
+}
+
+
+// ===================================
+// ZAPIS PRODUKTÓW
+// ===================================
+
+async function writeProduct(product) {
+    if (firebaseURL) {
+        const { id, ...data } = product;
+
+        await firebaseRequest(
+            "PUT",
+            "zapasy/" + id,
+            data
+        );
+    }
+
+    const index = products.findIndex(
+        p => p.id === product.id
+    );
+
+    if (index >= 0) {
+        products[index] = product;
+    } else {
+        products.push(product);
+    }
+
+    saveLocal();
+    renderProducts();
+}
+
+async function saveProduct() {
+    const name = el("name").value.trim();
+    const quantity = Number(el("quantity").value);
+    const minimum = Number(el("minimum").value);
+
+    if (!name) {
+        alert("Podaj nazwę produktu.");
+        return;
+    }
+
+    if (
+        !Number.isFinite(quantity) ||
+        quantity < 0 ||
+        !Number.isFinite(minimum) ||
+        minimum < 0
+    ) {
+        alert("Sprawdź ilość i stan minimalny.");
+        return;
+    }
+
+    const previous = products.find(
+        p => p.id === editingID
+    );
+
+    const product = {
+        id: editingID || newID(),
+        name,
+        category: el("category").value.trim(),
+        quantity,
+        unit: el("unit").value,
+        expiry: el("expiry").value,
+        location: el("location").value,
+        minimum,
+        barcode: el("barcode").value.trim(),
+        created: previous
+            ? previous.created
+            : Date.now()
+    };
+
+    try {
+        await writeProduct(product);
+
+        logAction(
+            (previous ? "Edytowano: " : "Dodano: ") +
+            name
+        );
+
+        clearForm();
+
+        alert("Produkt zapisany.");
+
+    } catch (error) {
+        alert(
+            "Błąd zapisu: " + error.message
+        );
+    }
+}
+
+function clearForm() {
+    editingID = null;
+
+    [
+        "name",
+        "category",
+        "expiry",
+        "barcode"
+    ].forEach(id => {
+        el(id).value = "";
+    });
+
+    el("quantity").value = 1;
+    el("minimum").value = 0;
+    el("unit").value = "szt.";
+    el("location").value = "Lodówka";
+}
+
+function editProduct(id) {
+    const p = products.find(
+        item => item.id === id
+    );
+
+    if (!p) return;
+
+    editingID = id;
+
+    el("name").value = p.name;
+    el("category").value = p.category || "";
+    el("quantity").value = p.quantity;
+    el("unit").value = p.unit;
+    el("expiry").value = p.expiry || "";
+    el("location").value = p.location || "Lodówka";
+    el("minimum").value = p.minimum || 0;
+    el("barcode").value = p.barcode || "";
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+}
+
+async function deleteProduct(id) {
+    const p = products.find(
+        item => item.id === id
+    );
+
+    if (!p) return;
+
+    if (!confirm("Usunąć " + p.name + "?")) {
+        return;
+    }
+
+    try {
+        if (firebaseURL) {
+            await firebaseRequest(
+                "DELETE",
+                "zapasy/" + id
+            );
+        }
+
+        products = products.filter(
+            item => item.id !== id
+        );
+
+        logAction("Usunięto: " + p.name);
+
+        renderProducts();
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+async function consumeProduct(id) {
+    const p = products.find(
+        item => item.id === id
+    );
+
+    if (!p || p.quantity < 1) {
+        alert("Ilość jest mniejsza niż 1.");
+        return;
+    }
+
+    try {
+        await writeProduct({
+            ...p,
+            quantity: p.quantity - 1
+        });
+
+        logAction("Zużyto: " + p.name);
+
+    } catch (error) {
+        alert(error.message);
+    }
+}
+
+
+// ===================================
+// WYSZUKIWANIE KODÓW
+// ===================================
+
+async function lookupBarcode() {
+    const code = el("barcode").value.trim();
+
+    if (!/^\d{8,14}$/.test(code)) {
+        alert("Podaj kod kreskowy 8–14 cyfr.");
+        return;
+    }
+
+    el("barcodeStatus").textContent =
+        "Wyszukiwanie produktu...";
+
+    let product = null;
+    let source = "";
+
+    // 1. Własny katalog Firebase
+
+    if (firebaseURL) {
+        try {
+            const data = await firebaseRequest(
+                "GET",
+                "katalog/" + code
+            );
+
+            if (data && data.name) {
+                product = data;
+                source = "Firebase";
+            }
+
+        } catch (error) {
+            console.warn(
+                "Katalog Firebase:",
+                error.message
+            );
+        }
+    }
+
+    // 2. Zewnętrzne katalogi
+
+    const databases = [
+        {
+            name: "Open Food Facts",
+            url: "https://world.openfoodfacts.org"
+        },
+        {
+            name: "Open Beauty Facts",
+            url: "https://world.openbeautyfacts.org"
+        },
+        {
+            name: "Open Pet Food Facts",
+            url: "https://world.openpetfoodfacts.org"
+        },
+        {
+            name: "Open Products Facts",
+            url: "https://world.openproductsfacts.org"
+        }
+    ];
+
+    if (!product) {
+        for (const database of databases) {
+            try {
+                const url =
+                    database.url +
+                    "/api/v2/product/" +
+                    encodeURIComponent(code) +
+                    "?fields=product_name,product_name_pl,categories";
+
+                const response = await fetch(url);
+
+                if (!response.ok) continue;
+
+                const data = await response.json();
+
+                if (data.status !== 1) continue;
+
+                const item = data.product || {};
+
+                const name =
+                    item.product_name_pl ||
+                    item.product_name;
+
+                if (!name) continue;
+
+                product = {
+                    name,
+                    category:
+                        item.categories ||
+                        database.name,
+                    barcode: code
+                };
+
+                source = database.name;
+                break;
+
+            } catch (error) {
+                console.warn(
+                    database.name,
+                    error.message
+                );
+            }
+        }
+    }
+
+    if (!product) {
+        el("barcodeStatus").textContent =
+            "Nie znaleziono produktu. Wpisz nazwę ręcznie.";
+
+        return;
+    }
+
+    el("name").value = product.name;
+    el("category").value = product.category || "";
+
+    el("barcodeStatus").textContent =
+        "✅ Znaleziono w: " + source;
+
+    // Zapamiętanie w Firebase
+
+    if (
+        firebaseURL &&
+        source !== "Firebase" &&
+        el("saveCatalog").checked
+    ) {
+        try {
+            await firebaseRequest(
+                "PUT",
+                "katalog/" + code,
+                {
+                    name: product.name,
+                    category: product.category,
+                    barcode: code,
+                    source,
+                    updated: Date.now()
+                }
+            );
+
+        } catch (error) {
+            console.warn(
+                "Nie zapisano katalogu:",
+                error.message
+            );
+        }
+    }
+}
+
+
+// ===================================
+// SKANOWANIE APARATEM
+// ===================================
+
+async function scanBarcode() {
+    if (!("BarcodeDetector" in window)) {
+        alert(
+            "Przeglądarka nie obsługuje skanowania. " +
+            "Wpisz kod ręcznie."
+        );
+
+        return;
+    }
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+        alert("Aparat wymaga HTTPS.");
+        return;
+    }
+
+    let stream = null;
+    let timer = null;
+
+    const container = el("cameraContainer");
+
+    try {
+        const detector = new BarcodeDetector({
+            formats: [
+                "ean_13",
+                "ean_8",
+                "upc_a",
+                "upc_e"
+            ]
+        });
+
+        stream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: "environment"
+            }
+        });
+
+        const video = document.createElement("video");
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = true;
+        video.srcObject = stream;
+
+        const close = document.createElement("button");
+        close.textContent = "Zamknij aparat";
+
+        container.replaceChildren(video, close);
+
+        const stop = () => {
+            clearInterval(timer);
+
+            stream.getTracks().forEach(
+                track => track.stop()
+            );
+
+            container.replaceChildren();
+        };
+
+        close.onclick = stop;
+
+        let busy = false;
+
+        timer = setInterval(async () => {
+            if (
+                busy ||
+                video.readyState < 2
+            ) {
+                return;
+            }
+
+            busy = true;
+
+            try {
+                const codes = await detector.detect(video);
+
+                if (codes.length) {
+                    el("barcode").value =
+                        codes[0].rawValue;
+
+                    stop();
+
+                    await lookupBarcode();
+                }
+
+            } catch (error) {
+                console.warn(error);
+
+            } finally {
+                busy = false;
+            }
+
+        }, 400);
+
+    } catch (error) {
+        if (stream) {
+            stream.getTracks().forEach(
+                track => track.stop()
+            );
+        }
+
+        alert(
+            "Błąd aparatu: " + error.message
+        );
+    }
+}
+
+
+// ===================================
+// ODCZYTYWANIE PARAGONU
+// ===================================
+
+function parseReceipt(text) {
+    const result = [];
+
+    const ignored =
+        /^(SUMA|RAZEM|TOTAL|VAT|PTU|NIP|PARAGON|KARTA|GOTÓWKA|RESZTA|RABAT|PŁATNOŚĆ|DO ZAPŁATY|SPRZEDAŻ|KASJER|TERMINAL|DATA|GODZINA|DZIĘKUJEMY)/i;
+
+    const lines = text.split(/\r?\n/);
+
+    for (let line of lines) {
+        line = line.trim().replace(/\s+/g, " ");
+
+        if (line.length < 4) continue;
+        if (ignored.test(line)) continue;
+
+        if (!/[a-ząćęłńóśźż]/i.test(line)) {
+            continue;
+        }
+
+        let quantity = 1;
+        let unit = "szt.";
+
+        // Przykład: 0,450 kg
+
+        let match = line.match(
+            /(?:^|\s)(\d+[,.]\d+)\s*(kg|g|ml|l|szt)\b/i
+        );
+
+        if (match) {
+            quantity = Number(
+                match[1].replace(",", ".")
+            );
+
+            unit = match[2].toLowerCase();
+
+        } else {
+            // Przykład: 3 x Produkt
+
+            match = line.match(
+                /(?:^|\s)(\d{1,3})\s*[xX]\s/
+            );
+
+            if (match) {
+                quantity = Number(match[1]);
+            }
+        }
+
+        // Usuwanie typowych cen
+
+        let name = line
+            .replace(/\s+\d+[,.]\d{2}\s*[A-Z]?\s*$/, "")
+            .replace(
+                /\s+\d+[,.]\d{2}\s+\d+[,.]\d{2}.*$/,
+                ""
+            )
+            .replace(
+                /\s+\d+[,.]\d+\s*(kg|g|ml|l|szt)\b/ig,
+                ""
+            )
+            .replace(
+                /\s+\d{1,3}\s*[xX]\s/,
+                " "
+            )
+            .trim();
+
+        if (
+            name.length < 3 ||
+            name.length > 75
+        ) {
+            continue;
+        }
+
+        // Łączenie identycznych produktów
+
+        const existing = result.find(
+            item =>
+                item.name.toLowerCase() ===
+                    name.toLowerCase() &&
+                item.unit === unit
+        );
+
+        if (existing) {
+            existing.quantity += quantity;
+        } else {
+            result.push({
+                name,
+                quantity,
+                unit,
+                category: "Z paragonu"
+            });
+        }
+    }
+
+    return result.slice(0, 80);
+}
+
+async function scanReceipt() {
+    const file = el("receiptImage").files[0];
+
+    if (!file) {
+        alert("Wybierz zdjęcie paragonu.");
+        return;
+    }
+
+    if (!window.Tesseract) {
+        alert(
+            "Nie załadowano biblioteki OCR. " +
+            "Sprawdź połączenie z internetem."
+        );
+
+        return;
+    }
+
+    let worker = null;
+
+    try {
+        el("receiptStatus").textContent =
+            "Rozpoznawanie paragonu. Poczekaj...";
+
+        worker = await Tesseract.createWorker(
+            "pol+eng"
+        );
+
+        const result = await worker.recognize(file);
+
+        receiptCandidates = parseReceipt(
+            result.data.text || ""
+        );
+
+        renderReceiptCandidates();
+
+        el("receiptStatus").textContent =
+            "Wykryto " +
+            receiptCandidates.length +
+            " możliwych pozycji. Sprawdź je przed zapisem.";
+
+    } catch (error) {
+        el("receiptStatus").textContent =
+            "Błąd OCR: " + error.message;
+
+    } finally {
+        if (worker) {
+            await worker.terminate();
+        }
+    }
+}
+
+function renderReceiptCandidates() {
+    const container = el("receiptProducts");
+
+    container.replaceChildren();
+
+    receiptCandidates.forEach((item, index) => {
+        const div = document.createElement("div");
+
+        div.className = "receipt-item";
+
+        div.innerHTML = `
+            <label>
+                <input
+                    type="checkbox"
+                    class="receiptSelected"
+                    checked
+                    style="width:auto"
+                >
+                Dodaj produkt ${index + 1}
+            </label>
+
+            <div class="grid">
+
+                <label>
+                    Nazwa
+                    <input class="receiptName">
+                </label>
+
+                <label>
+                    Ilość
+                    <input
+                        class="receiptQuantity"
+                        type="number"
+                        min="0.001"
+                        step="any"
+                    >
+                </label>
+
+                <label>
+                    Jednostka
+                    <select class="receiptUnit">
+                        <option>szt.</option>
+                        <option>kg</option>
+                        <option>g</option>
+                        <option>l</option>
+                        <option>ml</option>
+                    </select>
+                </label>
+
+                <label>
+                    Kategoria
+                    <input class="receiptCategory">
+                </label>
+
+                <label>
+                    Data ważności
+                    <input
+                        class="receiptExpiry"
+                        type="date"
+                    >
+                </label>
+
+            </div>
+        `;
+
+        container.appendChild(div);
+
+        div.querySelector(".receiptName").value =
+            item.name;
+
+        div.querySelector(".receiptQuantity").value =
+            item.quantity;
+
+        div.querySelector(".receiptUnit").value =
+            item.unit;
+
+        div.querySelector(".receiptCategory").value =
+            item.category;
+    });
+
+    el("saveReceiptButton").style.display =
+        receiptCandidates.length
+            ? "inline-block"
+            : "none";
+}
+
+async function saveReceiptProducts() {
+    let saved = 0;
+
+    const rows = [
+        ...el("receiptProducts").children
+    ];
+
+    for (const row of rows) {
+        if (
+            !row.querySelector(".receiptSelected").checked
+        ) {
+            continue;
+        }
+
+        const name = row
+            .querySelector(".receiptName")
+            .value.trim();
+
+        const quantity = Number(
+            row.querySelector(".receiptQuantity").value
+        );
+
+        if (
+            !name ||
+            !Number.isFinite(quantity) ||
+            quantity <= 0
+        ) {
+            alert(
+                "Sprawdź nazwy i ilości na paragonie."
+            );
+
+            return;
+        }
+
+        const product = {
+            id: newID(),
+            name,
+            quantity,
+
+            unit: row
+                .querySelector(".receiptUnit")
+                .value,
+
+            category: row
+                .querySelector(".receiptCategory")
+                .value,
+
+            expiry: row
+                .querySelector(".receiptExpiry")
+                .value,
+
+            location: "Spiżarnia",
+            minimum: 0,
+            barcode: "",
+            created: Date.now()
+        };
+
+        try {
+            await writeProduct(product);
+
+            logAction(
+                "Dodano z paragonu: " + name
+            );
+
+            saved++;
+
+        } catch (error) {
+            alert(
+                "Zapisano " + saved +
+                " produktów. Błąd: " +
+                error.message
+            );
+
+            return;
+        }
+    }
+
+    receiptCandidates = [];
+
+    renderReceiptCandidates();
+
+    el("receiptStatus").textContent =
+        "✅ Zapisano " + saved + " produktów.";
+}
+
+
+// ===================================
+// DATY
+// ===================================
+
+function daysLeft(date) {
+    if (!date) return Infinity;
+
+    const end = new Date(date + "T12:00:00");
+
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+
+    return Math.round(
+        (end - today) / 86400000
+    );
+}
+
+
+// ===================================
+// WYŚWIETLANIE PRODUKTÓW
+// ===================================
+
+function renderProducts() {
+    const search = el("search")
+        .value.toLowerCase();
+
+    const sort = el("sort").value;
+    const filter = el("filter").value;
+
+    let list = [...products];
+
+    list = list.filter(p =>
+        [
+            p.name,
+            p.category,
+            p.location,
+            p.barcode
+        ]
+        .join(" ")
+        .toLowerCase()
+        .includes(search)
+    );
+
+    if (filter === "expired") {
+        list = list.filter(
+            p => daysLeft(p.expiry) < 0
+        );
+    }
+
+    if (filter === "soon") {
+        list = list.filter(
+            p =>
+                daysLeft(p.expiry) >= 0 &&
+                daysLeft(p.expiry) <= 7
+        );
+    }
+
+    if (filter === "low") {
+        list = list.filter(
+            p =>
+                p.minimum > 0 &&
+                p.quantity <= p.minimum
+        );
+    }
+
+    list.sort((a, b) => {
+        switch (sort) {
+            case "name":
+                return a.name.localeCompare(
+                    b.name,
+                    "pl"
+                );
+
+            case "nameDesc":
+                return b.name.localeCompare(
+                    a.name,
+                    "pl"
+                );
+
+            case "new":
+                return b.created - a.created;
+
+            case "old":
+                return a.created - b.created;
+
+            case "quantity":
+                return a.quantity - b.quantity;
+
+            case "quantityDesc":
+                return b.quantity - a.quantity;
+
+            default:
+                return (a.expiry || "9999")
+                    .localeCompare(
+                        b.expiry || "9999"
+                    );
+        }
+    });
+
+    const container = el("products");
+
+    container.replaceChildren();
+
+    if (!list.length) {
+        container.textContent =
+            "Brak produktów.";
+
+        updateStats();
+        renderShopping();
+        renderHistory();
+        return;
+    }
+
+    list.forEach(p => {
+        const days = daysLeft(p.expiry);
+
+        let status = "✅ Ważny";
+        let statusClass = "";
+
+        if (days < 0) {
+            status = "❌ Przeterminowany";
+            statusClass = "expired";
+
+        } else if (days <= 7) {
+            status = "⚠️ Kończy się ważność";
+            statusClass = "warning";
+
+        } else if (!p.expiry) {
+            status = "Bez daty ważności";
+        }
+
+        const div = document.createElement("div");
+
+        div.className = "product";
+
+        div.innerHTML = `
+            <h3>${escapeHTML(p.name)}</h3>
+
+            <p>
+                Ilość:
+                ${escapeHTML(p.quantity)}
+                ${escapeHTML(p.unit)}
+            </p>
+
+            <p>
+                Kategoria:
+                ${escapeHTML(p.category || "-")}
+            </p>
+
+            <p>
+                Lokalizacja:
+                ${escapeHTML(p.location || "-")}
+            </p>
+
+            <p>
+                Data ważności:
+                ${escapeHTML(p.expiry || "Brak")}
+            </p>
+
+            <p class="${statusClass}">
+                ${status}
+            </p>
+
+            ${
+                p.minimum > 0 &&
+                p.quantity <= p.minimum
+                    ? '<p class="warning">Niski stan!</p>'
+                    : ''
+            }
+
+            <button class="edit">
+                Edytuj
+            </button>
+
+            <button class="consume">
+                Zużyj 1
+            </button>
+
+            <button class="danger delete">
+                Usuń
+            </button>
+        `;
+
+        div.querySelector(".edit").onclick =
+            () => editProduct(p.id);
+
+        div.querySelector(".consume").onclick =
+            () => consumeProduct(p.id);
+
+        div.querySelector(".delete").onclick =
+            () => deleteProduct(p.id);
+
+        container.appendChild(div);
+    });
+
+    updateStats();
+    renderShopping();
+    renderHistory();
+}
+
+
+// ===================================
+// STATYSTYKI
+// ===================================
+
+function updateStats() {
+    el("total").textContent =
+        products.length;
+
+    el("soon").textContent =
+        products.filter(
+            p =>
+                daysLeft(p.expiry) >= 0 &&
+                daysLeft(p.expiry) <= 7
+        ).length;
+
+    el("expired").textContent =
+        products.filter(
+            p => daysLeft(p.expiry) < 0
+        ).length;
+
+    el("low").textContent =
+        products.filter(
+            p =>
+                p.minimum > 0 &&
+                p.quantity <= p.minimum
+        ).length;
+}
+
+
+// ===================================
+// LISTA ZAKUPÓW
+// ===================================
+
+function addShopping() {
+    const name = el("shoppingInput")
+        .value.trim();
+
+    if (!name) return;
+
+    shopping.push(name);
+
+    el("shoppingInput").value = "";
+
+    saveLocal();
+    renderShopping();
+}
+
+function addLowStock() {
+    products.forEach(p => {
+        if (
+            p.minimum > 0 &&
+            p.quantity <= p.minimum &&
+            !shopping.includes(p.name)
+        ) {
+            shopping.push(p.name);
+        }
+    });
+
+    saveLocal();
+    renderShopping();
+}
+
+function renderShopping() {
+    const container = el("shoppingList");
+
+    container.replaceChildren();
+
+    shopping.forEach((name, index) => {
+        const div = document.createElement("div");
+
+        div.className = "product";
+
+        const text = document.createElement("span");
+        text.textContent = name;
+
+        const button = document.createElement("button");
+        button.textContent = "✓";
+
+        button.onclick = () => {
+            shopping.splice(index, 1);
+
+            saveLocal();
+            renderShopping();
+        };
+
+        div.appendChild(text);
+        div.appendChild(button);
+
+        container.appendChild(div);
+    });
+}
+
+
+// ===================================
+// HISTORIA
+// ===================================
+
+function renderHistory() {
+    const container = el("history");
+
+    container.replaceChildren();
+
+    historyLog.forEach(item => {
+        const p = document.createElement("p");
+
+        p.textContent =
+            item.date + " - " + item.message;
+
+        container.appendChild(p);
+    });
+}
+
+
+// ===================================
+// EKSPORT CSV
+// ===================================
+
+function exportCSV() {
+    const rows = [
+        [
+            "Nazwa",
+            "Kategoria",
+            "Ilość",
+            "Jednostka",
+            "Data ważności",
+            "Lokalizacja",
+            "Kod kreskowy"
+        ]
+    ];
+
+    products.forEach(p => {
+        rows.push([
+            p.name,
+            p.category,
+            p.quantity,
+            p.unit,
+            p.expiry,
+            p.location,
+            p.barcode
+        ]);
+    });
+
+    const csv = "\uFEFF" + rows.map(
+        row => row.map(
+            value =>
+                '"' +
+                String(value ?? "")
+                    .replace(/"/g, '""') +
+                '"'
+        ).join(";")
+    ).join("\r\n");
+
+    const blob = new Blob(
+        [csv],
+        {
+            type: "text/csv;charset=utf-8"
+        }
+    );
+
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+
+    a.href = url;
+    a.download = "moje_zapasy.csv";
+    a.click();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+}
+
+
+// ===================================
+// START
+// ===================================
+
+loadLocal();
+renderProducts();
+
+</script>
+
+</body>
+</html>
